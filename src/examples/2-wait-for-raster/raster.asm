@@ -1,22 +1,21 @@
 #importonce 
 #import "../../lib/screen.asm"
 #import "../../lib/kernal.asm"
+#import "../../lib/color.asm"
 
 BasicUpstart2(start)
 *=$3000 "Program Start"
 
 start:
 
-    lda #BLACK
+    lda #COLOR.black
     sta SCREEN.SCREEN_COLOR
     jsr KERNAL.CLEAR_SCREEN
 
-    lda message
     ldx #0
-
     lda message, x
 !loop:
-    sta $0400, x
+    sta SCREEN.SCREEN_MEMORY, x
     inx
     lda message, x
     cmp #0
