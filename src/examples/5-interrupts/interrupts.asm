@@ -8,11 +8,7 @@
 *=$1000 "Lookup Tables"
 #import "../../tables/screenRows.asm"
 
-scrollX: .byte $00
-scrollY: .byte $00
 counter: .byte $00
-
-.label  screenControlRegister2 = $D016 //Bits 0-2 horizontal scroll.
 
 BasicUpstart2(start)
 *=$3000 "Program Start"
@@ -58,5 +54,7 @@ interruptCode:
     sta counter
 
 acknowledgeInterrupt:
-    dec INTERRUPT.STATUS
+    // $D019 uses a "1 clears" latch - writing a 1 to a bit clears the corresponding interrupt flag.
+    lda #$01
+    sta INTERRUPT.STATUS
     jmp INTERRUPT.SYS_IRQ_HANDLER
