@@ -1,9 +1,7 @@
 #importonce 
 #import "../../lib/screen.asm"
-#import "../../lib/sprite.asm"
 #import "../../lib/kernal.asm"
 #import "../../lib/zeropage.asm"
-#import "../../lib/interrupt.asm"
 
 *=$1000 "Lookup Tables"
 #import "../../tables/screenRows.asm"
@@ -149,7 +147,8 @@ add8BitTo16Bit:
     adc ZERO_PAGE.PARAM_1 // Add the lowest byte of the 16 bit number to what is in the accumulator.
     sta ZERO_PAGE.PARAM_1 // Store the result back in the lowest byte.
     bcc !carryNotSet+ // If the carry flag is not set, then the addition did not overflow so addition is complete.
-    inc ZERO_PAGE.PARAM_1 + 1 // If the carry flag is set, then the addition overflowed and we need to increment the highest byte.
+    inc ZERO_PAGE.PARAM_1 + 1 // PARAM_2 ($74) is adjacent to PARAM_1 ($73) in zero page, so PARAM_1+1 = PARAM_2.
+                               // This relies on the layout defined in zeropage.asm. If PARAM_1 moves, update this offset.
 !carryNotSet:
     rts
 
