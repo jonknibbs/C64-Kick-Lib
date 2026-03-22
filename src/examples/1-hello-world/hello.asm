@@ -1,6 +1,7 @@
 #importonce 
 #import "../../lib/screen.asm"
 #import "../../lib/kernal.asm"
+#import "../../lib/color.asm"
 
 BasicUpstart2(helloWorld)
 *=$3000 "Hello World"
@@ -8,16 +9,14 @@ BasicUpstart2(helloWorld)
 helloWorld:
     jsr KERNAL.CLEAR_SCREEN
 
-    lda #BLACK
+    lda #COLOR.black
     sta SCREEN.SCREEN_COLOR
 
-    lda message
     ldx #0
-
     lda message, x
 !loop:
     sta SCREEN.SCREEN_MEMORY, x
-    lda #WHITE
+    lda #COLOR.white
     sta SCREEN.SCREEN_CHARACTER_COLOR, x
     inx
     lda message, x
