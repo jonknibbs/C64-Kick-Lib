@@ -1,0 +1,171 @@
+// The tool paths come from the Kick Assembler extension's settings: see README.md.
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Kick Assembler: Build",
+      "type": "shell",
+      "command": "${config:kickassembler.java.runtime}",
+      "args": [
+        "-jar",
+        "${config:kickassembler.assembler.jar}",
+        "${workspaceFolder}\\src\\main.asm",
+        "-odir",
+        "${workspaceFolder}\\build",
+        "-o",
+        "${workspaceFolder}\\build\\main.prg",
+        "-vicesymbols",
+        "-symbolfile",
+        "-showmem"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [
+        {
+          "owner": "kickassembler",
+          "fileLocation": "absolute",
+          "pattern": {
+            "regexp": "^\\s*\\((.+) (\\d+):(\\d+)\\) Error: (.*)$",
+            "file": 1,
+            "line": 2,
+            "column": 3,
+            "message": 4
+          }
+        },
+        {
+          "owner": "kickassembler",
+          "fileLocation": [
+            "relative",
+            "${workspaceFolder}/src"
+          ],
+          "pattern": [
+            {
+              "regexp": "^Error: (.*)$",
+              "message": 1
+            },
+            {
+              "regexp": "^at line (\\d+), column (\\d+) in (.*)$",
+              "line": 1,
+              "column": 2,
+              "file": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "VICE: Run",
+      "type": "shell",
+      "command": "${config:kickassembler.emulator.runtime}",
+      "args": [
+        "-autostart",
+        "${workspaceFolder}\\build\\main.prg"
+      ],
+      "dependsOn": "Kick Assembler: Build",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "C64 Debugger: Debug",
+      "type": "shell",
+      "command": "${config:kickassembler.debugger.runtime}",
+      "args": [
+        "-wait",
+        "2500",
+        "-prg",
+        "${workspaceFolder}\\build\\main.prg",
+        "-vicesymbols",
+        "${workspaceFolder}\\build\\main.vs"
+      ],
+      "dependsOn": "Kick Assembler: Build",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "Kick Assembler: Build Current File",
+      "type": "shell",
+      "command": "${config:kickassembler.java.runtime}",
+      "args": [
+        "-jar",
+        "${config:kickassembler.assembler.jar}",
+        "${file}",
+        "-odir",
+        "${workspaceFolder}\\build",
+        "-o",
+        "${workspaceFolder}\\build\\${fileBasenameNoExtension}.prg",
+        "-vicesymbols",
+        "-symbolfile",
+        "-showmem"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "build",
+      "problemMatcher": [
+        {
+          "owner": "kickassembler",
+          "fileLocation": "absolute",
+          "pattern": {
+            "regexp": "^\\s*\\((.+) (\\d+):(\\d+)\\) Error: (.*)$",
+            "file": 1,
+            "line": 2,
+            "column": 3,
+            "message": 4
+          }
+        },
+        {
+          "owner": "kickassembler",
+          "fileLocation": [
+            "relative",
+            "${fileDirname}"
+          ],
+          "pattern": [
+            {
+              "regexp": "^Error: (.*)$",
+              "message": 1
+            },
+            {
+              "regexp": "^at line (\\d+), column (\\d+) in (.*)$",
+              "line": 1,
+              "column": 2,
+              "file": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "VICE: Run Current File",
+      "type": "shell",
+      "command": "${config:kickassembler.emulator.runtime}",
+      "args": [
+        "-autostart",
+        "${workspaceFolder}\\build\\${fileBasenameNoExtension}.prg"
+      ],
+      "dependsOn": "Kick Assembler: Build Current File",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "C64 Debugger: Debug Current File",
+      "type": "shell",
+      "command": "${config:kickassembler.debugger.runtime}",
+      "args": [
+        "-wait",
+        "2500",
+        "-prg",
+        "${workspaceFolder}\\build\\${fileBasenameNoExtension}.prg",
+        "-vicesymbols",
+        "${workspaceFolder}\\build\\${fileBasenameNoExtension}.vs"
+      ],
+      "dependsOn": "Kick Assembler: Build Current File",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    }
+  ]
+}
