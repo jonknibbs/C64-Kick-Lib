@@ -5,17 +5,16 @@
 //   MacroAdd8           — add immediate to zero-page byte
 //   MacroSub8           — subtract immediate from zero-page byte
 //   MacroInc16          — increment a 16-bit zero-page pair
-//   MacroDec16          — decrement a 16-bit zero-page pair
 //   MacroClampByte      — clamp a value to [min, max]
 //   MacroSetBit         — set one bit in a flag byte
-//   MacroClearBit       — clear one bit in a flag byte
 //   MacroToggleBit      — flip one bit
 //   MacroBranchIfBitClear — conditional branch on a single bit
 //
 // This example simulates a simple game-state machine:
 //   - A score counter (16-bit) increments each frame
 //   - A lives counter (clamped 0-3) decreases on FIRE
-//   - A flags byte tracks game states (paused, game-over, etc.) using individual bits
+//   - A flags byte tracks game states using individual bits: P pauses (bit 0), and
+//     losing the last life ends the game (bit 1)
 //   - Current values are shown on screen as decimal digits
 
 #importonce
@@ -35,14 +34,16 @@
 BasicUpstart2(start)
 *=$3000 "Program Start"
 
-// score stored as 16-bit: scoreLo ($73) + scoreHi ($74) = PARAM_1/PARAM_2
+// 16-bit score: the high byte must come straight after the low byte
 scoreLo: .byte 0
 scoreHi: .byte 0
 lives:   .byte 3
 gameFlags: .byte 0
-prevFire:  .byte 1      // previous fire state (start as not-pressed = 1)
+prevFire:  .byte %00010000  // previous fire state (bit set = not pressed)
+prevPause: .byte %00000010  // previous P key state (bit set = not pressed)
 
 start:
+    sei                 // the KERNAL's keyboard scan would disturb our own
     MacroSetBorderColor(COLOR.black)
     MacroSetScreenColor(COLOR.black)
     MacroFillScreen($20, COLOR.white)     // white, so the numbers show
@@ -78,49 +79,45 @@ mainLoop:
     jmp haltGame
 stillPlaying:
 
+    // --- P key: toggle the pause flag (keyboard row 5, bit 1) ---
+    // Only act when the key's state changes, or holding P would toggle every frame.
+    MacroReadKeyRow(%11011111)  // row 5
+    and #%00000010              // bit 1 = P
+    cmp prevPause
+    beq pauseDone               // unchanged
+    sta prevPause
+    cmp #0
+    bne pauseDone               // P was released, not pressed
+    MacroToggleBit(gameFlags, FLAG_PAUSED)
+pauseDone:
+    MacroBranchIfBitClear(gameFlags, FLAG_PAUSED, notPaused)
+    jmp showValues
+notPaused:
+
     // Increment 16-bit score each frame
     MacroInc16(scoreLo)
 
-    // Display the score (MacroPrintNumber only goes up to 99)
-    jsr printScore
-
-    // Display lives (clamped to 0-3)
-    lda lives
-    sta ZERO_PAGE.TEMP
-    MacroPrintNumber(4, 10, ZERO_PAGE.TEMP)
-
     // --- Fire button: loses a life each press ---
-    // Edge detect: only act on new press (prevFire was 1, now 0)
     MacroReadJoy2()
     and #%00010000              // isolate fire bit
-    tax                         // save current state in X
-    txa
-    eor prevFire                // XOR with previous: bit set if state changed
-    and #%00010000              // mask to fire bit
-    beq noFireChange            // unchanged
-    txa
-    bne noFireChange            // current state is 1 = not pressed, ignore release
+    cmp prevFire
+    beq showValues              // unchanged
+    sta prevFire
+    cmp #0
+    bne showValues              // fire was released, not pressed
     // Fire was just pressed — lose a life
     MacroSub8(lives, 1)
     MacroClampByte(lives, 0, 3)
     // If lives hit 0, set game-over flag
     lda lives
-    bne noFireChange
+    bne showValues
     MacroSetBit(gameFlags, FLAG_GAMEOVER)
-noFireChange:
-    stx prevFire
 
-    // --- P key: toggle pause flag (keyboard row 4, bit 2) ---
-    MacroReadKeyRow(%11101111)  // row 4
-    and #%00000100              // bit 2 = P
-    bne notPaused
-    MacroToggleBit(gameFlags, FLAG_PAUSED)
-notPaused:
-
-    // Display flags byte as decimal
-    lda gameFlags
-    sta ZERO_PAGE.TEMP
-    MacroPrintNumber(6, 10, ZERO_PAGE.TEMP)
+showValues:
+    // The score needs its own routine (MacroPrintNumber only goes up to 99)
+    jsr printScore
+    MacroPrintNumber(4, 10, lives)
+    MacroPrintNumber(6, 10, gameFlags)
 
     jmp mainLoop
 

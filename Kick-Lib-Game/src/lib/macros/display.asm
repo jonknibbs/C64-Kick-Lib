@@ -248,11 +248,12 @@
 // Write the correct $D018 value to point VIC-II at a charset and screen
 // base address. Both must be aligned to their respective boundaries
 // (charset: 2KB; screen: 1KB) within the current VIC bank.
-// Formula: $D018 = ((screenAddr/1024) << 4) | ((charsetAddr/2048) << 1)
+// Formula: $D018 = ((screenAddr/1024) << 4) | ((charsetAddr/2048) << 1), using
+// each address's offset within its 16KB bank (& $3FFF).
 // Clobbers: A
 ////////////////////////////////////////////////////////////
 .macro MacroSetCharset(charsetAddr, screenAddr) {
-    .var d018val = ((screenAddr / 1024) << 4) | ((charsetAddr / 2048) << 1)
+    .var d018val = (((screenAddr & $3FFF) / 1024) << 4) | (((charsetAddr & $3FFF) / 2048) << 1)
     lda #d018val
     sta $D018
 }

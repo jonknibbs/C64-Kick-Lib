@@ -34,7 +34,6 @@
 // MacroBranchIfUp(label)
 // Branch to 'label' if UP is pressed on the joystick whose value is in A.
 // Assumes A was loaded with MacroReadJoy2 / MacroReadJoy1.
-// Does NOT clobber A (uses AND which writes A — save A first if needed).
 // Clobbers: A (AND result)
 ////////////////////////////////////////////////////////////
 .macro MacroBranchIfUp(label) {
@@ -86,18 +85,25 @@
 // in the row is being held down.
 //
 // Example row masks (write a 0 in the bit you want to test):
-//   %11111110  row 0: DEL, RETURN, £, HOME, RIGHT, F5, F3, F1
-//   %11111101  row 1: SHIFT-LOCK, E, S, Z, 4, A, W, 3
+//   %11111110  row 0: DEL, RETURN, CRSR RIGHT, F7, F1, F3, F5, CRSR DOWN (bits 0-7)
+//   %11111101  row 1: 3, W, A, 4, Z, S, E, LEFT SHIFT (bits 0-7)
 //   ...etc (see C64 keyboard matrix reference)
 //
 // Usage:
 //   MacroReadKeyRow(%11111110)
-//   and #%00000100         // test F3 key (bit 2 of PORT_B)
+//   and #%00100000         // test F3 key (bit 5 of PORT_B)
 //   beq keyPressed
+//
+// PORT_A is set back to $FF afterwards. It is also joystick port 2, so a row
+// left selected there would read as a joystick direction or fire being pressed.
 // Clobbers: A
 ////////////////////////////////////////////////////////////
 .macro MacroReadKeyRow(rowMask) {
     lda #rowMask
     sta CIA.PORT_A          // drive the selected keyboard row
     lda CIA.PORT_B          // read which keys in that row are pressed (active low)
+    pha
+    lda #$FF
+    sta CIA.PORT_A          // deselect the row, so MacroReadJoy2 still works
+    pla
 }

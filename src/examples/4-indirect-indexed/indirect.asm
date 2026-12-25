@@ -16,7 +16,7 @@ start:
     lda #$01
     sta SCREEN.SCREEN_MEMORY // Write A to the screen memory
 
-    // Write B at the start of the 9th row
+    // Write two As at the start of the 9th row
     ldx #$08
     lda SCREEN_TABLE.LOW, x // Load the low byte of the screen address.
     sta ZERO_PAGE.ADDRESS_LOW // Store the low byte of the screen address in the zero page.

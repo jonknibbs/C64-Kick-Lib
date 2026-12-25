@@ -10,10 +10,10 @@
 //   - Change frequency for a second note
 //
 // Frequency values for PAL C64 (1MHz clock):
-//   Freq = note_hz * 65536 / 985248
-//   A3 (220Hz)  = ~14637  = $390D
-//   E4 (330Hz)  = ~21926  = $55A6
-//   A4 (440Hz)  = ~29274  = $721A
+//   Freq = note_hz * 16777216 / 985248
+//   A3 (220Hz)  = 3746  = $0EA2
+//   E4 (330Hz)  = 5613  = $15ED
+//   A4 (440Hz)  = 7493  = $1D45
 //
 // Key concepts:
 //   - SID register map from src/lib/sid.asm
@@ -50,9 +50,9 @@ start:
     ////////////////////////////////////////////////////////////
     // Note 1: A3 (220 Hz)
     ////////////////////////////////////////////////////////////
-    lda #$0D            // frequency low byte  ($390D)
+    lda #$A2            // frequency low byte  ($0EA2)
     sta SID.V1_FREQ_LO
-    lda #$39            // frequency high byte
+    lda #$0E            // frequency high byte
     sta SID.V1_FREQ_HI
 
     // Start note: sawtooth waveform + gate bit set
@@ -94,9 +94,9 @@ start:
     ////////////////////////////////////////////////////////////
     // Note 2: A4 (440 Hz) - one octave up
     ////////////////////////////////////////////////////////////
-    lda #$1A            // frequency low byte  ($721A)
+    lda #$45            // frequency low byte  ($1D45)
     sta SID.V1_FREQ_LO
-    lda #$72            // frequency high byte
+    lda #$1D            // frequency high byte
     sta SID.V1_FREQ_HI
 
     // Start note

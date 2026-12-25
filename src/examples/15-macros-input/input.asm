@@ -13,7 +13,7 @@
 // IMPORTANT: Each MacroBranchIfXxx corrupts A (it performs AND to isolate
 // the bit). You must call MacroReadJoy2 again before each direction test.
 //
-// A '@' sprite moves around the screen. Fire changes its colour.
+// A ball character moves around the screen. Fire changes its colour.
 // The SPACE key (keyboard row 7, bit 4) shows an on-screen indicator.
 
 #importonce
@@ -58,6 +58,12 @@ mainLoop:
     lda #$20
     sta (ZERO_PAGE.ADDRESS_LOW), y
 
+    // Remember this position, in case the move has to be undone
+    lda ZERO_PAGE.ADDRESS_LOW
+    sta ZERO_PAGE.ADDRESS_LOW_2
+    lda ZERO_PAGE.ADDRESS_HIGH
+    sta ZERO_PAGE.ADDRESS_HIGH_2
+
     // ---- UP ----
     MacroReadJoy2()
     MacroBranchIfUp(doUp)
@@ -100,14 +106,31 @@ doLeft:
 checkRight:
     MacroReadJoy2()
     MacroBranchIfRight(doRight)
-    jmp checkFire
+    jmp checkBounds
 doRight:
     lda ZERO_PAGE.ADDRESS_LOW
     clc
     adc #1
     sta ZERO_PAGE.ADDRESS_LOW
-    bcc checkFire
+    bcc checkBounds
     inc ZERO_PAGE.ADDRESS_HIGH
+
+checkBounds:
+    // Undo the move if it left the screen ($0400-$07E7). Drawing outside it would
+    // overwrite other memory, including the IRQ vector at $0314.
+    lda ZERO_PAGE.ADDRESS_HIGH
+    cmp #>SCREEN.SCREEN_MEMORY
+    bcc undoMove
+    lda ZERO_PAGE.ADDRESS_LOW
+    cmp #<(SCREEN.SCREEN_MEMORY + 1000)
+    lda ZERO_PAGE.ADDRESS_HIGH
+    sbc #>(SCREEN.SCREEN_MEMORY + 1000)
+    bcc checkFire       // below the end: still on the screen
+undoMove:
+    lda ZERO_PAGE.ADDRESS_LOW_2
+    sta ZERO_PAGE.ADDRESS_LOW
+    lda ZERO_PAGE.ADDRESS_HIGH_2
+    sta ZERO_PAGE.ADDRESS_HIGH
 
     // ---- FIRE — cycle cursor colour ----
 checkFire:
@@ -120,7 +143,7 @@ doFire:
     and #$0F            // keep in range 0-15
     sta cursorColor
 
-    // ---- SPACE KEY — keyboard row 7 ($FE), bit 4 ----
+    // ---- SPACE KEY — keyboard row 7, bit 4 ----
     // Row mask $7F selects row 7 of the C64 keyboard matrix.
     // Bit 4 of PORT_B = space bar (active low).
 checkSpace:
@@ -136,7 +159,7 @@ noSpace:
     // Draw cursor with current colour
 drawCursor:
     ldy #0
-    lda #$51            // solid block character
+    lda #$51            // filled circle character
     sta (ZERO_PAGE.ADDRESS_LOW), y
 
     // Also write its colour into colour RAM (offset colour RAM from screen RAM)

@@ -79,8 +79,9 @@
     sta zpVal
     jmp !clampDone+
 !clampCheckMax:
-    cmp #maxVal + 1         // carry set if val >= maxVal+1 i.e. val > maxVal
+    cmp #maxVal             // (maxVal + 1 would not fit in a byte when maxVal is 255)
     bcc !clampDone+
+    beq !clampDone+
     lda #maxVal             // above maximum: clamp down
     sta zpVal
 !clampDone:

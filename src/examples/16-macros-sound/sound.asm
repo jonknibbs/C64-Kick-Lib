@@ -14,12 +14,12 @@
 // Sequence:
 //   1. Play a C major arpeggio (C4, E4, G4) on voice 0 — sawtooth
 //   2. Play a chord on voices 1+2 — triangle + pulse
-//   3. Trigger a noise burst on voice 2 (explosion SFX)
+//   3. Trigger a noise burst on voice 0 (explosion SFX)
 //   4. Fade out by setting volume to 0
 //
-// PAL note frequencies (value = hz * 65536 / 985248):
-//   C4 = 8581  ($2185)    E4 = 10808 ($2A38)    G4 = 12856 ($3238)
-//   C3 = 4291  ($10C3)    A4 = 14434 ($3862)
+// PAL note frequencies (value = hz * 16777216 / 985248):
+//   C4 = 4455 ($1167)    E4 = 5613 ($15ED)    G4 = 6675 ($1A13)
+//   C3 = 2228 ($08B4)    A4 = 7493 ($1D45)
 
 #importonce
 #import "../../lib/screen.asm"
@@ -49,19 +49,19 @@ start:
     MacroSIDSetADSR(0, 0, 3, 8, 4)
 
     // C4
-    MacroSIDPlayNote(0, $85, $21, SID_WAVE_SAWTOOTH)
+    MacroSIDPlayNote(0, $67, $11, SID_WAVE_SAWTOOTH)
     jsr wait20frames
     MacroSIDReleaseNote(0, SID_WAVE_SAWTOOTH)
     jsr wait10frames
 
     // E4
-    MacroSIDPlayNote(0, $38, $2A, SID_WAVE_SAWTOOTH)
+    MacroSIDPlayNote(0, $ED, $15, SID_WAVE_SAWTOOTH)
     jsr wait20frames
     MacroSIDReleaseNote(0, SID_WAVE_SAWTOOTH)
     jsr wait10frames
 
     // G4
-    MacroSIDPlayNote(0, $38, $32, SID_WAVE_SAWTOOTH)
+    MacroSIDPlayNote(0, $13, $1A, SID_WAVE_SAWTOOTH)
     jsr wait20frames
     MacroSIDReleaseNote(0, SID_WAVE_SAWTOOTH)
     jsr wait20frames
@@ -74,8 +74,8 @@ start:
     MacroSIDSetADSR(2, 4, 6, 10, 6)
     MacroSIDPulseWidth(2, $00, $08)             // 50% duty cycle = square wave
 
-    MacroSIDPlayNote(1, $C3, $10, SID_WAVE_TRIANGLE)  // C3
-    MacroSIDPlayNote(2, $38, $32, SID_WAVE_PULSE)     // G4
+    MacroSIDPlayNote(1, $B4, $08, SID_WAVE_TRIANGLE)  // C3
+    MacroSIDPlayNote(2, $13, $1A, SID_WAVE_PULSE)     // G4
 
     // Run the filter over the chord: low-pass at mid cutoff
     MacroSIDFilter(0, $40, 8, %00000110)        // route voices 2+3 through filter

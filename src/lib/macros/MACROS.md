@@ -12,13 +12,21 @@ Complete reference for all macros in `src/lib/macros/`.
 | [sprite.asm](#sprite-macros) | Sprites | 11 |
 | [input.asm](#input-macros) | Joystick & keyboard | 8 |
 | [sound.asm](#sound-macros) | SID audio | 8 |
-| [math.asm](#math-macros) | Arithmetic & bit ops | 9 |
+| [math.asm](#math-macros) | Arithmetic & bit ops | 10 |
 | [memory.asm](#memory-macros) | Memory & registers | 6 |
 | [timing.asm](#timing-macros) | Frame timing & IRQ | 4 |
 
-**Import all macro files at the top of your source:**
+**Import the label files first, then the macro files you need.** Each section below lists the label files it requires; Kick Assembler reports unknown symbols if one is missing, even for macros you don't use.
 
 ```asm
+#import "../../lib/screen.asm"
+#import "../../lib/color.asm"
+#import "../../lib/interrupt.asm"
+#import "../../lib/cia.asm"
+#import "../../lib/sid.asm"
+#import "../../lib/sprite.asm"      // also puts an 8-byte table in memory here
+#import "../../lib/zeropage.asm"
+
 #import "../../lib/macros/display.asm"
 #import "../../lib/macros/sprite.asm"
 #import "../../lib/macros/input.asm"
@@ -28,7 +36,7 @@ Complete reference for all macros in `src/lib/macros/`.
 #import "../../lib/macros/timing.asm"
 ```
 
-Each file uses `#importonce`, so importing multiple times is safe.
+The macro files use `#importonce`, so importing them more than once is safe. The label files don't, so import each of those once.
 
 ---
 
@@ -106,7 +114,7 @@ Fills 40 characters of a single screen row with a character and colour.
 **Clobbers:** A, X
 
 ```asm
-MacroFillRow(0, $40, COLOR.yellow)    // fill top row with '@'
+MacroFillRow(0, $00, COLOR.yellow)    // fill top row with '@'
 MacroFillRow(24, $20, COLOR.black)    // clear status bar
 ```
 
@@ -141,7 +149,7 @@ Writes a single character and its colour RAM byte at the given screen position.
 
 **Clobbers:** A
 
-> **Screen codes vs PETSCII:** KickAssembler `.text` strings are PETSCII. For screen memory, uppercase letters are `$01`–`$1A` (A=1, B=2 … Z=26). Digits are `$30`–`$39`. Solid block = `$A0` or `$66`.
+> **Screen codes vs PETSCII:** Screen memory holds screen codes, not PETSCII. Letters are `$01`–`$1A` (A=1, B=2 … Z=26), digits are `$30`–`$39` and a solid block is `$A0`. KickAssembler `.text` strings are screen codes by default, so lowercase text can be copied straight to the screen.
 
 ```asm
 MacroPrintChar(12, 15, $01, COLOR.yellow)   // 'A' at row 12, col 15
@@ -194,7 +202,7 @@ MacroDrawVLine(0, 39, 25, $A0, COLOR.red)   // right-edge wall
 
 ### `MacroDrawBox(row, col, width, height)`
 
-Draws a PETSCII box outline using the standard C64 box-drawing characters. The fill colour is white; interior is not touched.
+Draws a PETSCII box outline using the standard C64 box-drawing characters. Only the characters are written: colour RAM and the interior are not touched.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
@@ -205,7 +213,7 @@ Draws a PETSCII box outline using the standard C64 box-drawing characters. The f
 
 **Clobbers:** A
 
-> **Characters used:** `$55` top-left, `$49` top-right, `$4A` bottom-left, `$4B` bottom-right, `$43` horizontal, `$42` vertical.
+> **Characters used:** `$70` top-left, `$6E` top-right, `$6D` bottom-left, `$7D` bottom-right, `$40` horizontal, `$5D` vertical.
 
 ```asm
 MacroDrawBox(1, 1, 20, 5)    // 20-wide, 5-tall panel
@@ -292,7 +300,7 @@ Sets `$D018` to point the VIC-II to the given character set and screen memory ad
 
 **Clobbers:** A
 
-> **Formula used:** `((screenAddr / 1024) << 4) | ((charsetAddr / 2048) << 1)`
+> **Formula used:** `((screenAddr / 1024) << 4) | ((charsetAddr / 2048) << 1)`, using each address's offset within its 16KB bank
 
 ```asm
 MacroSetVICBank(0)
@@ -498,11 +506,11 @@ Loads the current joystick 2 state into A by reading CIA-1 port A (`$DC00`).
 
 **Clobbers:** A
 
-> **Active-low:** All bits are 1 when not pressed, 0 when pressed. Use the `MacroBranchIfXxx` macros or AND with `CIA.JOY2_xxx` constants to test individual directions.
+> **Active-low:** All bits are 1 when not pressed, 0 when pressed. Use the `MacroBranchIfXxx` macros or AND with a single bit to test one direction (bit 0 up, 1 down, 2 left, 3 right, 4 fire). The `JOY2_xxx` constants in `cia.asm` are the opposite: every bit set except the one named.
 
 ```asm
 MacroReadJoy2()
-and #CIA.JOY2_FIRE         // isolate fire bit
+and #%00010000             // isolate fire bit
 beq firePressed            // 0 = pressed
 ```
 
@@ -516,7 +524,7 @@ Loads joystick 1 state into A from CIA-1 port B (`$DC01`).
 
 ```asm
 MacroReadJoy1()
-and #CIA.JOY1_FIRE
+and #%00010000
 beq firePressed
 ```
 
@@ -622,7 +630,7 @@ Reads one row of the C64 keyboard matrix.
 
 **Clobbers:** A
 
-> **How it works:** Writes `rowMask` to CIA-1 port A (`$DC00`), then reads port B (`$DC01`).
+> **How it works:** Writes `rowMask` to CIA-1 port A (`$DC00`), then reads port B (`$DC01`). Port A is then set back to `$FF`, because it is also joystick port 2.
 
 ```asm
 // Check SPACE key: row 7 (%01111111), bit 4
@@ -631,11 +639,11 @@ and #%00010000          // bit 4 = space bar
 beq spacePressed        // 0 = pressed
 ```
 
-**Keyboard matrix rows (common keys):**
+**Keyboard matrix rows (keys in order, bit 0 to bit 7):**
 
 | Row mask | Row | Notable keys |
 |----------|-----|--------------|
-| `%11111110` | 0 | DEL, RETURN, £, HOME, F7, F1, F3, F5 |
+| `%11111110` | 0 | DEL, RETURN, CRSR RIGHT, F7, F1, F3, F5, CRSR DOWN |
 | `%11111101` | 1 | 3, W, A, 4, Z, S, E, LSHIFT |
 | `%11111011` | 2 | 5, R, D, 6, C, F, T, X |
 | `%11110111` | 3 | 7, Y, G, 8, B, H, U, V |
@@ -650,16 +658,16 @@ beq spacePressed        // 0 = pressed
 
 **Requires:** `sid.asm`
 
-PAL note frequencies (value = Hz × 65536 / 985248):
+PAL note frequencies (value = Hz × 16777216 / 985248):
 
 | Note | Freq (Hz) | Value | Lo | Hi |
 |------|-----------|-------|----|----|
-| C3 | 130.8 | 4291 | $C3 | $10 |
-| C4 | 261.6 | 8581 | $85 | $21 |
-| E4 | 329.6 | 10808 | $38 | $2A |
-| G4 | 392.0 | 12856 | $38 | $32 |
-| A4 | 440.0 | 14434 | $62 | $38 |
-| C5 | 523.3 | 17161 | $09 | $43 |
+| C3 | 130.8 | 2228 | $B4 | $08 |
+| C4 | 261.6 | 4455 | $67 | $11 |
+| E4 | 329.6 | 5613 | $ED | $15 |
+| G4 | 392.0 | 6675 | $13 | $1A |
+| A4 | 440.0 | 7493 | $45 | $1D |
+| C5 | 523.3 | 8910 | $CE | $22 |
 
 ---
 
@@ -681,7 +689,7 @@ Sets the frequency registers for a voice and triggers the gate bit.
 ```asm
 // Play C4 on voice 0 with sawtooth waveform
 MacroSIDSetADSR(0, 0, 5, 8, 4)
-MacroSIDPlayNote(0, $85, $21, SID_WAVE_SAWTOOTH)
+MacroSIDPlayNote(0, $67, $11, SID_WAVE_SAWTOOTH)
 ```
 
 ---
@@ -1088,7 +1096,7 @@ Copies `count` bytes from `srcAddr` to `destAddr` using a runtime loop.
 
 **Clobbers:** A, X
 
-> Regions must not overlap (copy is forward-only).
+> The copy runs forwards, so the regions may only overlap if `destAddr` is below `srcAddr`.
 
 ```asm
 MacroMemCopy(levelData, SCREEN.SCREEN_MEMORY, 250)   // copy first 250 bytes of level
@@ -1300,7 +1308,7 @@ From `color.asm`:
 | `COLOR.brown` | 9 | Brown |
 | `COLOR.lred` | 10 | Light red |
 | `COLOR.dgrey` | 11 | Dark grey |
-| `COLOR.mgrey` | 12 | Medium grey |
+| `COLOR.grey` | 12 | Medium grey |
 | `COLOR.lgreen` | 13 | Light green |
 | `COLOR.lblue` | 14 | Light blue |
 | `COLOR.lgrey` | 15 | Light grey |
@@ -1312,7 +1320,7 @@ From `color.asm`:
 | Example | File | Demonstrates |
 |---------|------|-------------|
 | 13 | `src/examples/13-macros-display/display.asm` | All display macros |
-| 14 | `src/examples/14-macros-sprite/sprite.asm` | All sprite macros |
+| 14 | `src/examples/14-macros-sprite/sprite.asm` | Sprite macros (all but the multicolour pair) |
 | 15 | `src/examples/15-macros-input/input.asm` | Joystick + keyboard |
 | 16 | `src/examples/16-macros-sound/sound.asm` | SID audio |
 | 17 | `src/examples/17-macros-math/math.asm` | Arithmetic + flags |

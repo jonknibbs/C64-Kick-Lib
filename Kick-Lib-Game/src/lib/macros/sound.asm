@@ -13,9 +13,9 @@
 // Control register waveform + gate bits (see sid.asm for constants):
 //   bit 7 = noise  bit 6 = pulse  bit 5 = sawtooth  bit 4 = triangle  bit 0 = gate
 //
-// PAL frequency formula: freq_value = note_hz * 65536 / 985248
+// PAL frequency formula: freq_value = note_hz * 16777216 / 985248
 // Common notes (PAL):
-//   C3=4291  D3=4816  E3=5405  G3=6430  A3=7217  C4=8581  E4=10808  A4=14434  C5=17161
+//   C3=2228  D3=2500  E3=2807  G3=3338  A3=3746  C4=4455  E4=5613  G4=6675  A4=7493  C5=8910
 
 #importonce
 

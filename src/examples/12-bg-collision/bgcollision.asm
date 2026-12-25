@@ -126,9 +126,9 @@ checkCollision:
     and #%00000001
     beq noCollision
 
-    // BG collision: flip direction so the sprite bounces back
-    lda direction
-    eor #$01
+    // BG collision: go back left. (Flipping the direction would trap the sprite: it
+    // still overlaps the wall on the next frame, so it would flip again.)
+    lda #$01
     sta direction
 
     // Write "hit tile!" to the bottom row (row 24, centred)

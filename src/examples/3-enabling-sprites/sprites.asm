@@ -27,6 +27,10 @@ start:
     cmp #$64
     bne !loop-
     inc SPRITE_0.Y
+!past:
+    lda SCREEN.RASTER_LINE
+    cmp #$64
+    beq !past-          // wait for the line to end, so this runs once a frame
     jmp !loop-
 
 

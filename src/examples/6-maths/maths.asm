@@ -118,7 +118,7 @@ start:
     sta ZERO_PAGE.PARAM_3
     lda #$1E // Store the number to multiply by. %00011110
     sta ZERO_PAGE.TEMP
-    jsr multiply8BitBy8Bit // Multiply 9 by 20 = 270 $010E.
+    jsr multiply8BitBy8Bit // Multiply 9 by 30 = 270 $010E.
 
     ///////////////////////
     // Binary Coded Decimal

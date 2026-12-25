@@ -21,7 +21,7 @@ start:
     lda #$01
     sta SCREEN.SCREEN_MEMORY // Write A to the screen memory
 
-    // Write B at the start of the 9th row
+    // Write a run of As on the 9th row
     ldx #$08
     lda SCREEN_TABLE.LOW, x // Load the low byte of the screen address.
     sta ZERO_PAGE.ADDRESS_LOW // Store the low byte of the screen address in the zero page.
@@ -39,9 +39,13 @@ start:
         lda SCREEN.RASTER_LINE
         cmp #$64
         bne !loop-
+    !past:
+        lda SCREEN.RASTER_LINE
+        cmp #$64
+        beq !past- // Wait for the line to end, so this runs once a frame.
         inc counter
         lda counter
-        cmp #$20
+        cmp #$08 // Scroll by one pixel every 8 frames.
         bne !loop-
         lda #$00
         sta counter
@@ -50,12 +54,11 @@ start:
         lda scrollX
         and #%00000111 // Keep only the 3 least significant bits.
         sta scrollX
-        lda SCREEN.SCREEN_MEMORY
-        and #%11111000
-        ora scrollX
-        sta SCREEN.SCREEN_MEMORY
-        sta SCREEN.BORDER_COLOR
-        ora screenControlRegister2 // Combine the 3 least significant bits with the current value of the screen control register 2.
+        sta SCREEN.SCREEN_MEMORY // Show the scroll value as a character (@ = 0, A = 1...)
+        sta SCREEN.BORDER_COLOR // and as the border colour.
+        lda screenControlRegister2
+        and #%11111000 // Clear the old scroll value, or the bits would only ever be added.
+        ora scrollX // Combine the 3 least significant bits with the current value of the screen control register 2.
         sta screenControlRegister2 // Store the new value in the screen control register 2.
         
         jmp !loop-

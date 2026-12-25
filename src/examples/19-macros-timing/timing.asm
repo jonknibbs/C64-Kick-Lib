@@ -7,19 +7,19 @@
 //   MacroWaitFrames     — busy-wait for N complete frames
 //   MacroSetRasterIRQ   — full raster IRQ setup in one call
 //
-// The program demonstrates four timing techniques on screen simultaneously:
+// The program demonstrates four timing techniques:
 //
-//   Row  5: Raster colour split — border changes colour AT raster line 80
-//            using MacroWaitRasterLine. This produces a visible split line.
+//   Row  4 (R): MacroWaitRasterLine turns the border red AT raster line 80,
+//               which makes a visible split.
 //
-//   Row 10: MacroWaitVBlank drives an animation that cycles border colour
-//            reliably once per frame (never double-ticks).
+//   Row  9 (V): MacroWaitVBlank turns it black again below the screen, reliably
+//               once per frame. These two run for 100 frames.
 //
-//   Row 15: MacroWaitFrames drives a slow counter that increments
-//            every 50 frames (~1 second PAL).
+//   Row 14 (F): MacroWaitFrames then waits 50 frames (~1 second PAL) and a counter
+//               goes up. It blocks everything else, so the split stops meanwhile.
 //
-//   Row 20: MacroSetRasterIRQ sets up an IRQ at line $60 that toggles
-//            a flag; the main loop reads the flag and draws an indicator.
+//   Row 19 (I): MacroSetRasterIRQ sets up an IRQ at line $60, which blinks an
+//               asterisk. It carries on during the MacroWaitFrames pause.
 
 #importonce
 #import "../../lib/screen.asm"
@@ -35,7 +35,8 @@ BasicUpstart2(start)
 *=$3000 "Program Start"
 
 slowCounter:  .byte 0
-irqFired:     .byte 0      // set to 1 by IRQ handler each frame
+splitFrames:  .byte 0      // frames of colour split left to run
+irqCount:     .byte 0      // frames counted by the IRQ handler
 
 start:
     MacroSetBorderColor(COLOR.black)
@@ -52,61 +53,61 @@ start:
     MacroSetRasterIRQ($60, rasterHandler)
 
 mainLoop:
+    lda #100
+    sta splitFrames     // run the colour split for 100 frames
+
+splitLoop:
     ////////////////////////////////////////////////////////////
     // Technique 1: MacroWaitRasterLine — colour split at line 80
     // Wait for the beam to reach line 80, then change border to red.
-    // This creates a visible horizontal colour band.
     ////////////////////////////////////////////////////////////
     MacroWaitRasterLine(80)
     MacroSetBorderColor(COLOR.red)
 
     ////////////////////////////////////////////////////////////
     // Technique 2: MacroWaitVBlank — stable once-per-frame tick
-    // After the raster reaches $FF and leaves it, we're at frame boundary.
     // Change border back to black — the split resets cleanly each frame.
     ////////////////////////////////////////////////////////////
     MacroWaitVBlank()
     MacroSetBorderColor(COLOR.black)
 
+    dec splitFrames
+    bne splitLoop
+
     ////////////////////////////////////////////////////////////
-    // Technique 3: MacroWaitFrames — count elapsed seconds
-    // Waits 50 frames (~1 second PAL), then increments slowCounter.
+    // Technique 3: MacroWaitFrames — wait for a fixed time
     // Unlike WaitVBlank this blocks for the full duration — use it
     // for splash screens, delays, or timed sequences only.
     ////////////////////////////////////////////////////////////
-    MacroWaitFrames(ZERO_PAGE.TEMP, 1)   // 1 frame per main loop iteration
+    MacroWaitFrames(ZERO_PAGE.TEMP, 50)
 
     inc slowCounter
     lda slowCounter
-    and #$0F            // cycle 0-15 so it's always a valid colour
+    and #$0F            // cycle 0-15
     sta ZERO_PAGE.TEMP
     MacroPrintNumber(14, 5, ZERO_PAGE.TEMP)
-
-    ////////////////////////////////////////////////////////////
-    // Technique 4: read the flag set by the IRQ handler
-    ////////////////////////////////////////////////////////////
-    lda irqFired
-    beq irqNotYet
-    lda #0
-    sta irqFired
-    // Toggle an asterisk at (19, 5) each time the IRQ fires
-    lda SCREEN.SCREEN_MEMORY + 19*40 + 5
-    eor #$3A            // toggle between $3A ('*') and $00 (' ')
-    sta SCREEN.SCREEN_MEMORY + 19*40 + 5
-irqNotYet:
 
     jmp mainLoop
 
 ////////////////////////////////////////////////////////////
-// IRQ handler — fires at raster line $60
+// Technique 4: IRQ handler — fires at raster line $60
 // Uses MacroPushAll / MacroPopAll to preserve all registers.
 ////////////////////////////////////////////////////////////
 rasterHandler:
     MacroPushAll()
 
-    lda #1
-    sta irqFired        // signal to main loop that IRQ has fired
+    inc irqCount
+    lda irqCount
+    cmp #25
+    bne ackIRQ
+    lda #0
+    sta irqCount
+    // Every 25 frames, swap the character at (19, 5) between '*' and a space
+    lda SCREEN.SCREEN_MEMORY + 19*40 + 5
+    eor #$2A ^ $20
+    sta SCREEN.SCREEN_MEMORY + 19*40 + 5
 
+ackIRQ:
     // Acknowledge and chain
     lda #$01
     sta INTERRUPT.STATUS

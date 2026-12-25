@@ -12,9 +12,11 @@
 //   MacroSpriteXFull      — set full 9-bit X position (right half of screen)
 //   MacroMoveOffScreen    — hide sprite by moving Y below visible area
 //
-// Sprite 0 bounces left/right each second (via frame counter).
-// Each pass it toggles between normal and double size.
-// Sprite 1 stays fixed on the right half of the screen (X > 255).
+// Sprite 0 bounces left/right, taking a step every 5 frames.
+// At each end it toggles between normal size (in front of the wall) and double
+// size (behind the wall).
+// Sprite 1 stays on the right half of the screen (X > 255), and is hidden while
+// sprite 0 is double size.
 
 #importonce
 #import "../../lib/screen.asm"
@@ -34,6 +36,8 @@ doubled:    .byte 0     // 0 = normal, 1 = double size
 start:
     MacroSetBorderColor(COLOR.black)
     MacroSetScreenColor(COLOR.black)
+    MacroFillScreen($20, COLOR.black)
+    MacroDrawVLine(5, 12, 12, $A0, COLOR.red)   // a wall for sprite 0 to pass
 
     // Set up sprite 0 using macros
     MacroEnableSprite(0)
@@ -55,10 +59,14 @@ mainLoop:
     lda SCREEN.RASTER_LINE
     cmp #$FF
     bne mainLoop
+!past:
+    lda SCREEN.RASTER_LINE
+    cmp #$FF
+    beq !past-          // wait for the line to end, or one frame would count twice
 
     inc frameCount
     lda frameCount
-    cmp #50             // ~1 second on PAL
+    cmp #5              // a step every 5 frames
     bne mainLoop
     lda #0
     sta frameCount
@@ -95,12 +103,17 @@ toggleSize:
 
 goDouble:
     MacroSpriteDoubleSize(0)
+    MacroSpriteBehindBG(0)
+    MacroMoveOffScreen(1)   // hide sprite 1
     lda #1
     sta doubled
     jmp mainLoop
 
 goSingle:
     MacroSpriteSingleSize(0)
+    MacroSpriteToFront(0)
+    lda #120
+    sta SPRITE_1.Y          // bring sprite 1 back
     lda #0
     sta doubled
     jmp mainLoop

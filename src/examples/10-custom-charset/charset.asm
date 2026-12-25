@@ -7,7 +7,7 @@
 // and the character ROM visible at $D000, while disabling I/O.
 //
 // Steps:
-//   1. Copy the ROM charset from $D000 into RAM at $2000  (2KB = 512 chars)
+//   1. Copy the ROM charset from $D000 into RAM at $2000  (2KB = 256 chars)
 //   2. Re-enable I/O by restoring $01 to %00110111
 //   3. Redefine one character's 8 bytes in the RAM copy
 //   4. Tell VIC-II to use the RAM charset via the GRAPHICS_POINTER register ($D018)
@@ -36,8 +36,8 @@
 // Character ROM address when I/O is disabled
 .label CHARSET_ROM  = $D000
 
-// Which character slot to customise (PETSCII $41 = 'A' in uppercase charset)
-.label CUSTOM_CHAR  = 65           // 'A'
+// Which character to customise, as a screen code (65 is normally the spade)
+.label CUSTOM_CHAR  = 65
 
 BasicUpstart2(start)
 *=$3000 "Program Start"
@@ -53,6 +53,9 @@ start:
     // Switch to ROM-visible mode: %00110011
     //   Bits 0-1 = 11 → BASIC+KERNAL ROM on
     //   Bit  2   = 0  → I/O area DISABLED (so $D000 = char ROM)
+    // Interrupts must be off meanwhile: the KERNAL's handler needs the I/O area to
+    // acknowledge them, so without it they would fire again and again.
+    sei
     lda #%00110011
     sta CPU_BANK
 
@@ -86,10 +89,11 @@ copyByte:
     ////////////////////////////////////////////////////////////
     lda #%00110111
     sta CPU_BANK
+    cli
 
     ////////////////////////////////////////////////////////////
     // Step 3: Redefine character CUSTOM_CHAR in RAM
-    // Overwrite the 8 data bytes for PETSCII 'A' (char 65)
+    // Overwrite the 8 data bytes for screen code 65
     // Each bit = one pixel, MSB is leftmost. This draws a smiley face.
     ////////////////////////////////////////////////////////////
     lda #<(CHARSET_RAM + CUSTOM_CHAR * 8)
@@ -138,7 +142,7 @@ copyByte:
     // Print several copies of CUSTOM_CHAR at the top of the screen
     ldx #0
 !loop:
-    lda #CUSTOM_CHAR    // PETSCII value of our custom character
+    lda #CUSTOM_CHAR    // screen code of our custom character
     sta SCREEN.SCREEN_MEMORY, x
     lda #COLOR.white
     sta SCREEN.SCREEN_CHARACTER_COLOR, x

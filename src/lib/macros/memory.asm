@@ -1,7 +1,7 @@
 // memory.asm — Memory manipulation and register save/restore macros
 // Requires: zeropage.asm (for MacroMemCopy which needs two pointer pairs)
 //
-// MacroMemFill and MacroMemCopy support counts of 1–255 bytes.
+// MacroMemFill and MacroMemCopy support counts of 1–256 bytes.
 // For larger blocks (e.g. copying a full charset), write a dedicated
 // subroutine using the zero-page pointer technique shown in example 10.
 
@@ -41,7 +41,7 @@
 ////////////////////////////////////////////////////////////
 // MacroMemFill(dstAddr, value, count)
 // Fill 'count' bytes starting at 'dstAddr' with 'value'.
-// count must be 1–255. For count=256 use a dedicated loop with dex/bpl.
+// count must be 1–256.
 // dstAddr is an absolute address (not zero-page pointer).
 // Useful for clearing sprite data areas, tile maps, or small buffers.
 // Clobbers: A, X
@@ -59,7 +59,7 @@
 ////////////////////////////////////////////////////////////
 // MacroMemCopy(srcAddr, dstAddr, count)
 // Copy 'count' bytes from 'srcAddr' to 'dstAddr'.
-// count must be 1–255. Regions must not overlap (or dst > src for safety).
+// count must be 1–256. The regions may only overlap if dst is below src.
 // Useful for swapping tile maps, copying animation frames into sprite RAM.
 // Clobbers: A, X
 ////////////////////////////////////////////////////////////
