@@ -29,7 +29,6 @@ BasicUpstart2(start)
 *=$3000 "Program Start"
 
 irqCounter: .byte 0
-xAtIRQ: .byte 0       // track X value before IRQ to prove it's preserved
 
 // Two 8-byte patterns to copy and swap between
 patternA: .text "hello ! "

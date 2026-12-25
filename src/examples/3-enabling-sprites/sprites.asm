@@ -1,8 +1,18 @@
+// Example 3 - Enabling Sprites
+// Shows one sprite and moves it down the screen, one pixel per frame.
+//
+// Key concepts:
+//   - Turning a sprite on with MacroEnableSprite
+//   - Setting its position with the X and Y registers
+//   - Sprite data is 63 bytes: 21 rows of 3 bytes, one bit per pixel
+//   - The sprite pointer says where the data is: its address divided by 64
+
 #importonce 
 #import "../../lib/screen.asm"
 #import "../../lib/sprite.asm"
 #import "../../lib/kernal.asm"
 
+// BasicUpstart2 adds a one-line BASIC program that starts ours, so RUN works.
 BasicUpstart2(start)
 *=$3000 "Program Start"
 
@@ -13,15 +23,18 @@ start:
     jsr KERNAL.CLEAR_SCREEN
 
     MacroEnableSprite(0)
+
+    // Position: 100 across, 100 down
     lda #100
     sta SPRITE_0.X
     lda #100
     sta SPRITE_0.Y
+    // Point the sprite at its data: $3200 / 64 = $C8
     lda #$C8
     sta SPRITE_0.POINTER
-    
-    
 
+    // Once a frame, move down by one pixel. Y wraps from 255 to 0, so the sprite
+    // comes back at the top.
 !loop:
     lda SCREEN.RASTER_LINE
     cmp #$64

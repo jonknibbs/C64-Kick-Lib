@@ -28,3 +28,7 @@ The tasks take the tool paths from the Kick Assembler extension's settings in VS
 
 `src/lib` and `src/tables` are copies, so this folder works on its own: copy it anywhere to
 start a new game. Library fixes don't reach it until you copy those folders across again.
+
+## Licence
+
+[MIT](LICENSE)

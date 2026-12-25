@@ -4,10 +4,10 @@
 		{
 			"type": "kickassembler",
 			"request": "launch",
-			"name": "Debug kickass src\\examples\\11-scrolling-tiles\\scrolling.asm file",
-			"program": "${workspaceFolder}\\src\\examples\\11-scrolling-tiles\\scrolling.asm",
-			"binDirectory": "${workspaceFolder}\\bin",
-			"preLaunchTask": "Build kickass src\\examples\\11-scrolling-tiles\\scrolling.asm"
+			"name": "Debug Current File",
+			"program": "${file}",
+			"binDirectory": "${workspaceFolder}\\build",
+			"preLaunchTask": "Build Current File"
 		}
 	]
 }

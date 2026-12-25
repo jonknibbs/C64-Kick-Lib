@@ -17,7 +17,8 @@
 				"${workspaceFolder}\\build\\${fileBasenameNoExtension}.prg",
 				"-vicesymbols",
 				"-symbolfile",
-				"-showmem"
+				"-showmem",
+				"-debugdump"
 			],
 			"options": {
 				"cwd": "${workspaceFolder}"
@@ -70,58 +71,6 @@
 			"dependsOn": "Build Current File",
 			"dependsOrder": "sequence",
 			"problemMatcher": []
-		},
-		{
-			"type": "shell",
-			"label": "Build kickass src\\examples\\11-scrolling-tiles\\scrolling.asm",
-			"command": "${config:kickassembler.java.runtime}",
-			"args": [
-				"-jar",
-				"${config:kickassembler.assembler.jar}",
-				"-odir",
-				"${workspaceFolder}\\bin",
-				"-log",
-				"buildlog.txt",
-				"-showmem",
-				"-debugdump",
-				"-vicesymbols",
-				"src\\examples\\11-scrolling-tiles\\scrolling.asm"
-			],
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"problemMatcher": [
-				{
-					"owner": "kickassembler",
-					"fileLocation": "absolute",
-					"pattern": {
-						"regexp": "^\\s*\\((.+) (\\d+):(\\d+)\\) Error: (.*)$",
-						"file": 1,
-						"line": 2,
-						"column": 3,
-						"message": 4
-					}
-				},
-				{
-					"owner": "kickassembler",
-					"fileLocation": [
-						"relative",
-						"${workspaceFolder}/src/examples/11-scrolling-tiles"
-					],
-					"pattern": [
-						{
-							"regexp": "^Error: (.*)$",
-							"message": 1
-						},
-						{
-							"regexp": "^at line (\\d+), column (\\d+) in (.*)$",
-							"line": 1,
-							"column": 2,
-							"file": 3
-						}
-					]
-				}
-			]
 		}
 	]
 }

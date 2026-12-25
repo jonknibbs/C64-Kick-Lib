@@ -3,77 +3,34 @@
 Labels and macros for writing Commodore 64 programs in Kick Assembler, with 19 small
 examples and a starter game.
 
+- [Build and run](#build-and-run)
 - [Examples](#examples)
+- [Starter game](#starter-game-kick-lib-game)
 - [Library files](#library-files-srclib)
 - [Macro library](#macro-library-srclibmacros), and the full [macro reference](src/lib/macros/MACROS.md)
-- [Starter game](#starter-game-kick-lib-game)
-- [Build](#build)
+- [6502 addressing modes](docs/addressing-modes.md), a short introduction for beginners
 
 ---
 
-Structure of a Opcode
+## Build and Run
 
-Byte 1  | Byte 2           | Byte 3
-Opcode  | Operand Low Byte | Operand High Byte 
+You need [Kick Assembler](http://theweb.dk/KickAssembler/), which runs on Java, and the
+[VICE](https://vice-emu.sourceforge.io/) emulator or a real C64.
 
-Assembler will make it easier to for the developer allowing them to use a mnemonic for the opcode and have address written in big endian format.
-The same mnemonic could be used to reprent multiple opcodes and the assembler will determine the opcode from the rest of the command.
-E.G.
-`lda $10`
-`lda $1040`
+From the command line, in this folder:
 
-## Addressing Modes
+```
+java -jar KickAss.jar src/examples/1-hello-world/hello.asm -o build/hello.prg
+x64sc -autostart build/hello.prg
+```
 
-### Immediate
+In VS Code, install the Kick Assembler extension (`paulhocker.kick-assembler-vscode-ext`) and
+set the paths to Java, Kick Assembler and VICE in its settings. Then, with an example open:
 
-`lda #$45`
-
-### Zero Page
-
-`lda $09` // Load from address $09 in zero page.
-
-### Zero Page Indexed
-
-`ldx #$01` // Load 1 into the x register.
-`lda $09, x` // Load value from address $09 + $01 in zero page.
-
-### Absolute
-
-`lda $4009` // Load value from the address $4009.
-
-### Absolute Indexed
-
-`ldx #$01` // Load 1 into the x register.
-`lda $4009, x` // Load value from address $4009 + $01 in memory.
-
-### Indexed Indirect
-
-`lda #$00`
-`sta $11`
-`lda #$40`
-`sta $12` // Store address in zero page $11 and $12 (low byte first).
-`ldx #$01`
-`lda ($10, x)` //Combines $10 and x ($01) to get the address $11, the value from $11 and $12 is returned ($00 & $40) and the value is loaded from that address.
-
-### Indirect Indexed
-
-`lda #$00`
-`sta $11`
-`lda #$40`
-`sta $12` // Store address in zero page $11 and $12 (low byte first).
-`ldy #$01`
-`lda ($11), y` // Works similar to Indexed Indirect but the index is used on the address loaded from zero page rather than the zero page address.
-               // Loads the value from $11 & $12 ($4000) then it's combined with the index to give a result for $4001 from which the value is loaded.
-
-
-### Indirect
-
-`jmp ($4000)` // Jump to the address stored at $4000 (low byte) and $4001 (high byte).
-
-
-### Implied
-
-`inx` // No operand required.
+- `Ctrl+Shift+B` assembles it into `build/`.
+- `Tasks: Run Task` > `Run Current File in VICE` builds and runs it.
+- `F5` builds and debugs it. This also needs the KickAss Studio extension
+  (`sanmont.kickass-studio`).
 
 ---
 
@@ -100,6 +57,14 @@ E.G.
 | 17 | `17-macros-math` | `math.asm` | Math macros: a 16-bit score, clamped lives, and flag bits for pause and game over |
 | 18 | `18-macros-memory` | `memory.asm` | Memory macros: fill, copy, swap, and saving registers in an IRQ handler |
 | 19 | `19-macros-timing` | `timing.asm` | Timing macros: raster split, vertical blank, frame delays and a raster IRQ |
+
+---
+
+## Starter Game (`Kick-Lib-Game/`)
+
+A small coin-collecting game built on the library. The folder has its own copy of the
+library, so you can copy it anywhere to start a new game. See its
+[README](Kick-Lib-Game/README.md).
 
 ---
 
@@ -175,29 +140,6 @@ ldy #columnNumber
 lda #character
 sta (ZERO_PAGE.ADDRESS_LOW), y
 ```
-
----
-
-## Starter Game (`Kick-Lib-Game/`)
-
-A small coin-collecting game built on the library. The folder has its own copy of the
-library, so you can copy it anywhere to start a new game. See its
-[README](Kick-Lib-Game/README.md).
-
----
-
-## Build
-
-Requires [KickAssembler](http://theweb.dk/KickAssembler/) (Java).
-
-```
-java -jar KickAss.jar src/examples/1-hello-world/hello.asm -o build/hello.prg
-```
-
-Run the resulting `.prg` in [VICE](https://vice-emu.sourceforge.io/) (`x64sc`) or load it on real hardware.
-
-In VS Code with the Kick Assembler extension, `Ctrl+Shift+B` assembles the current file into
-`build/`, and `Tasks: Run Task` > `Run Current File in VICE` builds and runs it.
 
 ---
 
