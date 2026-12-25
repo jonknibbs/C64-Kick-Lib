@@ -39,7 +39,7 @@ start:
     MacroDrawBox(1, 1, 20, 5)
 
     // --- Fill the inside of the box with a background tile ---
-    MacroFillRect(2, 2, 18, 3, $20, COLOR.blue)     // spaces = clear interior
+    MacroFillRect(2, 2, 18, 3, $20, COLOR.white)    // spaces = clear interior; white for the number
 
     // --- Print a label inside the box ---
     MacroPrintChar(2, 4, $13, COLOR.yellow)    // $13 = 'S' in screen codes

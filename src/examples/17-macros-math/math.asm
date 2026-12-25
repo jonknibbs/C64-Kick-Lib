@@ -81,15 +81,8 @@ stillPlaying:
     // Increment 16-bit score each frame
     MacroInc16(scoreLo)
 
-    // Display score low byte as decimal
-    lda scoreLo
-    sta ZERO_PAGE.TEMP
-    MacroPrintNumber(2, 10, ZERO_PAGE.TEMP)
-
-    // Display score high byte as decimal
-    lda scoreHi
-    sta ZERO_PAGE.TEMP
-    MacroPrintNumber(2, 13, ZERO_PAGE.TEMP)
+    // Display the score (MacroPrintNumber only goes up to 99)
+    jsr printScore
 
     // Display lives (clamped to 0-3)
     lda lives
@@ -135,3 +128,38 @@ haltGame:
     MacroSetBorderColor(COLOR.red)
 !halt:
     jmp !halt-
+
+// Print the 16-bit score as five decimal digits at row 2, column 10.
+// For each power of ten, count how many times it can be taken away.
+printScore:
+    lda scoreLo
+    sta ZERO_PAGE.PARAM_1
+    lda scoreHi
+    sta ZERO_PAGE.PARAM_2
+    ldy #0                      // Y = digit, from the left
+!nextDigit:
+    ldx #$30                    // screen code for '0'
+!subtract:
+    sec
+    lda ZERO_PAGE.PARAM_1
+    sbc powersLo, y
+    sta ZERO_PAGE.TEMP
+    lda ZERO_PAGE.PARAM_2
+    sbc powersHi, y
+    bcc !digitDone+             // went below zero: this digit is finished
+    sta ZERO_PAGE.PARAM_2
+    lda ZERO_PAGE.TEMP
+    sta ZERO_PAGE.PARAM_1
+    inx
+    bne !subtract-              // always taken
+!digitDone:
+    txa
+    sta SCREEN.SCREEN_MEMORY + 2*40 + 10, y
+    iny
+    cpy #5
+    bne !nextDigit-
+    rts
+
+powersLo: .byte <10000, <1000, <100, <10, <1
+powersHi: .byte >10000, >1000, >100, >10, >1
+
