@@ -198,3 +198,9 @@ Run the resulting `.prg` in [VICE](https://vice-emu.sourceforge.io/) (`x64sc`) o
 
 In VS Code with the Kick Assembler extension, `Ctrl+Shift+B` assembles the current file into
 `build/`, and `Tasks: Run Task` > `Run Current File in VICE` builds and runs it.
+
+---
+
+## Licence
+
+[MIT](LICENSE)
