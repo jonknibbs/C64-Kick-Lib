@@ -11,6 +11,13 @@ spriteNumberMask:  .byte %00000001, %00000010, %00000100, %00001000, %00010000, 
 .label	SPRITE_DOUBLE_X = $D01D
 .label	SPRITE_DOUBLE_Y = $D017
 
+//sprite priority over background (bit per sprite, 1 = behind background)
+.label	SPRITE_BG_PRIORITY = $D01B
+
+//collision detection - reading these registers clears them
+.label	SPRITE_COLL_SPRITE = $D01E  // bit set when two sprites overlap
+.label	SPRITE_COLL_BG     = $D01F  // bit set when sprite overlaps background
+
 SPRITE_0: {
     .label POINTER = $07F8
     .label X = $D000
@@ -74,14 +81,15 @@ SPRITE_7: {
 // Enable a given sprite number
 .macro MacroEnableSprite(sprite){
     ldx #sprite
-    lda spriteNumberMask, x 
+    lda spriteNumberMask, x
     ora SPRITE_ENABLE
     sta SPRITE_ENABLE
 }
 
 // Disable a given sprite number
 .macro MacroDisableSprite(sprite){
-    lda spriteNumberMask, sprite
+    ldx #sprite
+    lda spriteNumberMask, x
     eor #%11111111
     and SPRITE_ENABLE
     sta SPRITE_ENABLE

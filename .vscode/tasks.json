@@ -1,0 +1,25 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"type": "shell",
+			"label": "Build kickass src\\examples\\11-scrolling-tiles\\scrolling.asm",
+			"command": "java",
+			"args": [
+				"-jar",
+				"",
+				"-odir",
+				"./bin",
+				"-log",
+				"buildlog.txt",
+				"-showmem",
+				"-debugdump",
+				"-vicesymbols",
+				"src\\examples\\11-scrolling-tiles\\scrolling.asm"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			}
+		}
+	]
+}

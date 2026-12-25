@@ -25,6 +25,8 @@ start:
     ldy #$00
     lda #$01
     sta (ZERO_PAGE.ADDRESS_LOW), y // Store A at the screen address.
+    ldy #$01
+    sta (ZERO_PAGE.ADDRESS_LOW), y // Store A at the screen address.
 
 
 !loop:
