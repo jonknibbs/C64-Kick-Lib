@@ -40,7 +40,7 @@ start:
     MacroPrintChar(12, 15, $13, COLOR.yellow)   // 'S' — sound is running
 
     // Master volume on
-    MacroSIDSetVolume(15)
+    MacroSIDSetVolume(15, 0)
 
     ////////////////////////////////////////////////////////////
     // Step 1: Arpeggio on voice 0 (sawtooth, short notes)
@@ -51,19 +51,19 @@ start:
     // C4
     MacroSIDPlayNote(0, $85, $21, SID_WAVE_SAWTOOTH)
     jsr wait20frames
-    MacroSIDReleaseNote(0)
+    MacroSIDReleaseNote(0, SID_WAVE_SAWTOOTH)
     jsr wait10frames
 
     // E4
     MacroSIDPlayNote(0, $38, $2A, SID_WAVE_SAWTOOTH)
     jsr wait20frames
-    MacroSIDReleaseNote(0)
+    MacroSIDReleaseNote(0, SID_WAVE_SAWTOOTH)
     jsr wait10frames
 
     // G4
     MacroSIDPlayNote(0, $38, $32, SID_WAVE_SAWTOOTH)
     jsr wait20frames
-    MacroSIDReleaseNote(0)
+    MacroSIDReleaseNote(0, SID_WAVE_SAWTOOTH)
     jsr wait20frames
 
     ////////////////////////////////////////////////////////////
@@ -79,15 +79,12 @@ start:
 
     // Run the filter over the chord: low-pass at mid cutoff
     MacroSIDFilter(0, $40, 8, %00000110)        // route voices 2+3 through filter
-    lda #%00010001                              // low-pass on, volume 1... keep vol high
-    lda SID.VOLUME_FILTER
-    ora #%00010000                              // enable low-pass bit
-    sta SID.VOLUME_FILTER
+    MacroSIDSetVolume(15, $10)                  // low-pass on, volume still full
 
     jsr wait50frames
 
-    MacroSIDReleaseNote(1)
-    MacroSIDReleaseNote(2)
+    MacroSIDReleaseNote(1, SID_WAVE_TRIANGLE)
+    MacroSIDReleaseNote(2, SID_WAVE_PULSE)
     jsr wait30frames
 
     ////////////////////////////////////////////////////////////
@@ -97,7 +94,7 @@ start:
     MacroSIDSetADSR(0, 0, 5, 0, 2)
     MacroSIDNoise(0)
     jsr wait10frames
-    MacroSIDReleaseNote(0)
+    MacroSIDReleaseNote(0, SID_WAVE_NOISE)
     jsr wait20frames
 
     ////////////////////////////////////////////////////////////

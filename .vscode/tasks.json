@@ -1,15 +1,85 @@
+// The paths to Java, Kick Assembler and VICE come from the Kick Assembler extension's
+// settings: kickassembler.java.runtime, .assembler.jar and .emulator.runtime.
 {
 	"version": "2.0.0",
 	"tasks": [
 		{
 			"type": "shell",
-			"label": "Build kickass src\\examples\\11-scrolling-tiles\\scrolling.asm",
-			"command": "java",
+			"label": "Build Current File",
+			"command": "${config:kickassembler.java.runtime}",
 			"args": [
 				"-jar",
-				"",
+				"${config:kickassembler.assembler.jar}",
+				"${file}",
 				"-odir",
-				"./bin",
+				"${workspaceFolder}\\build",
+				"-o",
+				"${workspaceFolder}\\build\\${fileBasenameNoExtension}.prg",
+				"-vicesymbols",
+				"-symbolfile",
+				"-showmem"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"problemMatcher": [
+				{
+					"owner": "kickassembler",
+					"fileLocation": "absolute",
+					"pattern": {
+						"regexp": "^\\s*\\((.+) (\\d+):(\\d+)\\) Error: (.*)$",
+						"file": 1,
+						"line": 2,
+						"column": 3,
+						"message": 4
+					}
+				},
+				{
+					"owner": "kickassembler",
+					"fileLocation": [
+						"relative",
+						"${fileDirname}"
+					],
+					"pattern": [
+						{
+							"regexp": "^Error: (.*)$",
+							"message": 1
+						},
+						{
+							"regexp": "^at line (\\d+), column (\\d+) in (.*)$",
+							"line": 1,
+							"column": 2,
+							"file": 3
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "shell",
+			"label": "Run Current File in VICE",
+			"command": "${config:kickassembler.emulator.runtime}",
+			"args": [
+				"-autostart",
+				"${workspaceFolder}\\build\\${fileBasenameNoExtension}.prg"
+			],
+			"dependsOn": "Build Current File",
+			"dependsOrder": "sequence",
+			"problemMatcher": []
+		},
+		{
+			"type": "shell",
+			"label": "Build kickass src\\examples\\11-scrolling-tiles\\scrolling.asm",
+			"command": "${config:kickassembler.java.runtime}",
+			"args": [
+				"-jar",
+				"${config:kickassembler.assembler.jar}",
+				"-odir",
+				"${workspaceFolder}\\bin",
 				"-log",
 				"buildlog.txt",
 				"-showmem",
@@ -19,7 +89,39 @@
 			],
 			"options": {
 				"cwd": "${workspaceFolder}"
-			}
+			},
+			"problemMatcher": [
+				{
+					"owner": "kickassembler",
+					"fileLocation": "absolute",
+					"pattern": {
+						"regexp": "^\\s*\\((.+) (\\d+):(\\d+)\\) Error: (.*)$",
+						"file": 1,
+						"line": 2,
+						"column": 3,
+						"message": 4
+					}
+				},
+				{
+					"owner": "kickassembler",
+					"fileLocation": [
+						"relative",
+						"${workspaceFolder}/src/examples/11-scrolling-tiles"
+					],
+					"pattern": [
+						{
+							"regexp": "^Error: (.*)$",
+							"message": 1
+						},
+						{
+							"regexp": "^at line (\\d+), column (\\d+) in (.*)$",
+							"line": 1,
+							"column": 2,
+							"file": 3
+						}
+					]
+				}
+			]
 		}
 	]
 }

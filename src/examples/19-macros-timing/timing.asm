@@ -40,7 +40,7 @@ irqFired:     .byte 0      // set to 1 by IRQ handler each frame
 start:
     MacroSetBorderColor(COLOR.black)
     MacroSetScreenColor(COLOR.black)
-    MacroFillScreen($20, COLOR.black)
+    MacroFillScreen($20, COLOR.white)     // white, so the numbers show
 
     // Labels for each technique (row, col, screen code, colour)
     MacroPrintChar(4,  2, $12, COLOR.yellow)   // R  — raster line

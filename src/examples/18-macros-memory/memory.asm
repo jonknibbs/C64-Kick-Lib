@@ -38,7 +38,7 @@ patternB: .text "world ! "
 start:
     MacroSetBorderColor(COLOR.black)
     MacroSetScreenColor(COLOR.black)
-    MacroFillScreen($20, COLOR.black)
+    MacroFillScreen($20, COLOR.white)     // white, so the numbers show
 
     // --- MacroMemFill: fill 40 bytes at $0400 with $2E (dots) ---
     MacroMemFill(SCREEN.SCREEN_MEMORY, $2E, 40)

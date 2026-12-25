@@ -38,15 +38,16 @@
 }
 
 ////////////////////////////////////////////////////////////
-// MacroSIDReleaseNote(voice)
+// MacroSIDReleaseNote(voice, waveform)
 // Release the currently playing note on a voice.
-// Clears the gate bit (bit 0) while preserving the waveform bits so the
-// SID envelope enters its release phase cleanly instead of cutting abruptly.
+// Clears the gate bit (bit 0) but keeps the waveform, so the SID envelope
+// enters its release phase cleanly instead of cutting abruptly.
+// waveform: the same value the note was started with. The control register
+// is write-only, so the macro can't read it back.
 // Clobbers: A
 ////////////////////////////////////////////////////////////
-.macro MacroSIDReleaseNote(voice) {
-    lda $D404 + voice*7
-    and #%11111110          // clear gate bit, keep waveform
+.macro MacroSIDReleaseNote(voice, waveform) {
+    lda #waveform & %11111110   // clear gate bit, keep waveform
     sta $D404 + voice*7
 }
 
@@ -67,14 +68,15 @@
 }
 
 ////////////////////////////////////////////////////////////
-// MacroSIDSetVolume(vol)
-// Set the SID master volume (0–15). Does not affect the filter mode bits.
+// MacroSIDSetVolume(vol, filterMode)
+// Set the SID master volume (0–15) and the filter mode. They share one
+// write-only register, so both must be given each time.
+// filterMode: 0 = none, $10 = low-pass, $20 = band-pass, $40 = high-pass,
+//             $80 = voice 3 off. Add them together to combine.
 // Clobbers: A
 ////////////////////////////////////////////////////////////
-.macro MacroSIDSetVolume(vol) {
-    lda SID.VOLUME_FILTER
-    and #%11110000          // preserve filter mode bits (7-4)
-    ora #(vol & $0F)        // set volume in bits 3-0
+.macro MacroSIDSetVolume(vol, filterMode) {
+    lda #(filterMode & $F0) | (vol & $0F)
     sta SID.VOLUME_FILTER
 }
 
@@ -133,8 +135,7 @@
 //   resonance  : 4-bit resonance value 0–15 (packed into bits 7-4 of $D417)
 //   routing    : 3-bit voice routing mask (bits 2-0 of $D417)
 //                bit 0 = route voice 1, bit 1 = voice 2, bit 2 = voice 3
-// To enable the filter output, set bits in SID.VOLUME_FILTER ($D418):
-//   bit 4=low-pass, bit 5=band-pass, bit 6=high-pass, bit 7=voice3 off
+// To enable the filter output, give a filter mode to MacroSIDSetVolume.
 // Clobbers: A
 ////////////////////////////////////////////////////////////
 .macro MacroSIDFilter(cutoffLo, cutoffHi, resonance, routing) {

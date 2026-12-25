@@ -84,7 +84,7 @@ Fills all 1000 screen cells and all 1000 colour RAM cells using four overlapping
 
 **Clobbers:** A, X
 
-> **Note:** Uses 4 store addresses: base+0, base+250, base+500, base+750. Requires loop count of 250 iterations — 1000 cells total.
+> **Note:** Uses 4 store addresses: base-1, base+249, base+499, base+749, with X from 250 down to 1. Requires loop count of 250 iterations — 1000 cells total.
 
 ```asm
 MacroFillScreen($20, COLOR.black)        // clear screen
@@ -686,18 +686,19 @@ MacroSIDPlayNote(0, $85, $21, SID_WAVE_SAWTOOTH)
 
 ---
 
-### `MacroSIDReleaseNote(voice)`
+### `MacroSIDReleaseNote(voice, waveform)`
 
-Clears the gate bit of the control register to begin the release phase of the ADSR envelope.
+Clears the gate bit of the control register to begin the release phase of the ADSR envelope. The register is write-only, so the waveform has to be given again.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `voice` | 0–2 | SID voice number |
+| `waveform` | byte literal | The waveform the note was started with, e.g. `SID_WAVE_SAWTOOTH` |
 
 **Clobbers:** A
 
 ```asm
-MacroSIDReleaseNote(0)
+MacroSIDReleaseNote(0, SID_WAVE_SAWTOOTH)
 jsr waitSomeFrames    // allow time for release to complete
 ```
 
@@ -737,19 +738,20 @@ ADSR timing table (representative values):
 
 ---
 
-### `MacroSIDSetVolume(volume)`
+### `MacroSIDSetVolume(volume, filterMode)`
 
-Sets the master volume in `$D418` (bits 0–3), preserving the filter bits (bits 4–7).
+Sets the master volume (bits 0–3) and filter mode (bits 4–7) in `$D418`. The register is write-only, so both are set together.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `volume` | 0–15 | Master audio volume |
+| `filterMode` | byte literal | `0` = none, `$10` = low-pass, `$20` = band-pass, `$40` = high-pass, `$80` = voice 3 off |
 
 **Clobbers:** A
 
 ```asm
-MacroSIDSetVolume(15)   // maximum volume
-MacroSIDSetVolume(0)    // mute (does not gate off voices)
+MacroSIDSetVolume(15, 0)   // maximum volume
+MacroSIDSetVolume(0, 0)    // mute (does not gate off voices)
 ```
 
 ---
@@ -781,7 +783,7 @@ Triggers a noise burst on a voice (noise waveform + gate bit). Use with a short 
 MacroSIDSetADSR(0, 0, 5, 0, 2)    // sharp pop envelope
 MacroSIDNoise(0)
 jsr wait10frames
-MacroSIDReleaseNote(0)
+MacroSIDReleaseNote(0, SID_WAVE_NOISE)
 ```
 
 ---
@@ -807,26 +809,24 @@ MacroSIDPulseWidth(0, $FF, $02)   // thin pulse = bright/buzzy sound
 
 ---
 
-### `MacroSIDFilter(voice, cutoffLo, cutoffHi, routeAndResonance)`
+### `MacroSIDFilter(cutoffLo, cutoffHi, resonance, routing)`
 
 Configures the SID hardware filter.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `voice` | routing bit | Which voices to route: bit 0=V1, 1=V2, 2=V3 |
 | `cutoffLo` | byte | Low 3 bits of cutoff frequency ($D415 bits 0-2) |
 | `cutoffHi` | byte | High 8 bits of cutoff frequency ($D416) |
-| `routeAndResonance` | byte | Resonance (bits 4–7) + voice routing (bits 0–3) |
+| `resonance` | 0–15 | Filter resonance |
+| `routing` | byte | Which voices to route: bit 0=V1, 1=V2, 2=V3 |
 
 **Clobbers:** A
 
-> Enable a filter mode by ORing the `$D418` volume register: `$10` = low-pass, `$20` = band-pass, `$40` = high-pass.
+> Turn the filter on with the `filterMode` of `MacroSIDSetVolume`.
 
 ```asm
-MacroSIDFilter(0, $00, $40, %00100001)   // mid cutoff, resonance 2, route voice 1
-lda SID.VOLUME_FILTER
-ora #$10                                  // enable low-pass
-sta SID.VOLUME_FILTER
+MacroSIDFilter(0, $40, 2, %00000001)   // mid cutoff, resonance 2, route voice 1
+MacroSIDSetVolume(15, $10)             // full volume, low-pass on
 ```
 
 ---

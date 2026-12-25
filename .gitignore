@@ -1,2 +1,4 @@
 build/
 **/.source.txt
+bin/
+buildlog.txt

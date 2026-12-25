@@ -10,8 +10,7 @@
 //   MacroSetBit         — set one bit in a flag byte
 //   MacroClearBit       — clear one bit in a flag byte
 //   MacroToggleBit      — flip one bit
-//   MacroBranchIfBitSet — conditional branch on a single bit
-//   MacroBranchIfBitClear
+//   MacroBranchIfBitClear — conditional branch on a single bit
 //
 // This example simulates a simple game-state machine:
 //   - A score counter (16-bit) increments each frame
@@ -46,7 +45,7 @@ prevFire:  .byte 1      // previous fire state (start as not-pressed = 1)
 start:
     MacroSetBorderColor(COLOR.black)
     MacroSetScreenColor(COLOR.black)
-    MacroFillScreen($20, COLOR.black)
+    MacroFillScreen($20, COLOR.white)     // white, so the numbers show
 
     // Draw labels on screen (screen codes)
     MacroPrintChar(2, 2, $13, COLOR.yellow)    // S
@@ -74,7 +73,10 @@ mainLoop:
     bne mainLoop
 
     // Check if game over — stop updating if so
-    MacroBranchIfBitSet(gameFlags, FLAG_GAMEOVER, haltGame)
+    // (haltGame is too far for a branch, which reaches 127 bytes, so branch over a jmp)
+    MacroBranchIfBitClear(gameFlags, FLAG_GAMEOVER, stillPlaying)
+    jmp haltGame
+stillPlaying:
 
     // Increment 16-bit score each frame
     MacroInc16(scoreLo)

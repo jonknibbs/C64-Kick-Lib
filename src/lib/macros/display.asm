@@ -32,29 +32,30 @@
 // MacroFillScreen(char, color)
 // Fill all 1000 screen cells with 'char' and all 1000 colour RAM cells
 // with 'color'. Uses the 4-chunk trick: one loop of 250 iterations with
-// four stores per iteration covers exactly 1000 bytes.
+// four stores per iteration covers exactly 1000 bytes. X runs 250 to 1, so the
+// addresses are one lower (counting down to 0 with bpl fails from 128 up).
 // Clobbers: A, X
 ////////////////////////////////////////////////////////////
 .macro MacroFillScreen(char, color) {
-    ldx #249
+    ldx #250
     lda #char
 !fillScrLoop:
-    sta SCREEN.SCREEN_MEMORY +   0, x
-    sta SCREEN.SCREEN_MEMORY + 250, x
-    sta SCREEN.SCREEN_MEMORY + 500, x
-    sta SCREEN.SCREEN_MEMORY + 750, x
+    sta SCREEN.SCREEN_MEMORY +   0 - 1, x
+    sta SCREEN.SCREEN_MEMORY + 250 - 1, x
+    sta SCREEN.SCREEN_MEMORY + 500 - 1, x
+    sta SCREEN.SCREEN_MEMORY + 750 - 1, x
     dex
-    bpl !fillScrLoop-
+    bne !fillScrLoop-
 
-    ldx #249
+    ldx #250
     lda #color
 !fillColLoop:
-    sta SCREEN.SCREEN_CHARACTER_COLOR +   0, x
-    sta SCREEN.SCREEN_CHARACTER_COLOR + 250, x
-    sta SCREEN.SCREEN_CHARACTER_COLOR + 500, x
-    sta SCREEN.SCREEN_CHARACTER_COLOR + 750, x
+    sta SCREEN.SCREEN_CHARACTER_COLOR +   0 - 1, x
+    sta SCREEN.SCREEN_CHARACTER_COLOR + 250 - 1, x
+    sta SCREEN.SCREEN_CHARACTER_COLOR + 500 - 1, x
+    sta SCREEN.SCREEN_CHARACTER_COLOR + 750 - 1, x
     dex
-    bpl !fillColLoop-
+    bne !fillColLoop-
 }
 
 ////////////////////////////////////////////////////////////
